@@ -28,8 +28,7 @@ public class ModularPickaxe extends ItemPickaxe implements IModularTool {
     public String getItemStackDisplayName(ItemStack stack) {
         String head = getHeadMaterial(stack);
         if (head != null) {
-            String name = I18n.translateToLocal("casualcreations.material." + head);
-            if (!name.isEmpty()) return name + I18n.translateToLocal(this.getTranslationKey() + ".name");
+            return ModularToolHelper.getLocalizedMaterialName(head) + I18n.translateToLocal(this.getTranslationKey() + ".name");
         }
         return super.getItemStackDisplayName(stack);
     }

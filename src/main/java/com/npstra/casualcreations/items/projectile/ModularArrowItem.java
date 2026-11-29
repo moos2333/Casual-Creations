@@ -2,6 +2,7 @@ package com.npstra.casualcreations.items.projectile;
 
 import com.npstra.casualcreations.CasualCreations;
 import com.npstra.casualcreations.entities.EntityModularArrow;
+import com.npstra.casualcreations.items.ModularToolHelper;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.item.ItemArrow;
@@ -23,7 +24,7 @@ public class ModularArrowItem extends ItemArrow implements IModularArrow {
     public String getItemStackDisplayName(ItemStack stack) {
         String head = getHeadMaterial(stack);
         if (head != null) {
-            String headName = I18n.translateToLocal("casualcreations.material." + head);
+            String headName = ModularToolHelper.getLocalizedMaterialName(head);
             String toolName = I18n.translateToLocal(this.getTranslationKey() + ".name");
             return headName + toolName;
         }

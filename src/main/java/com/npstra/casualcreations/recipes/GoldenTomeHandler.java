@@ -19,18 +19,14 @@ import java.util.Set;
 @Mod.EventBusSubscriber(modid = CasualCreations.MODID)
 public class GoldenTomeHandler {
 
-    private static final Set<String> TOOL_MERGE_ENCHANTMENTS = new HashSet<>();
-
-    static {
-        TOOL_MERGE_ENCHANTMENTS.add("minecraft:protection");
-        TOOL_MERGE_ENCHANTMENTS.add("minecraft:fire_protection");
-        TOOL_MERGE_ENCHANTMENTS.add("minecraft:blast_protection");
-        TOOL_MERGE_ENCHANTMENTS.add("minecraft:projectile_protection");
-        TOOL_MERGE_ENCHANTMENTS.add("minecraft:unbreaking");
-        TOOL_MERGE_ENCHANTMENTS.add("minecraft:smite");
-        TOOL_MERGE_ENCHANTMENTS.add("minecraft:sharpness");
-        TOOL_MERGE_ENCHANTMENTS.add("minecraft:bane_of_arthropods");
-        TOOL_MERGE_ENCHANTMENTS.add("minecraft:power");
+    private static Set<String> getAllowedEnchantments() {
+        Set<String> allowed = new HashSet<>();
+        for (String id : ConfigHandler.tomeBookMergeEnchantments) {
+            if (id != null && !id.isEmpty()) {
+                allowed.add(id);
+            }
+        }
+        return allowed;
     }
 
     @SubscribeEvent
@@ -55,7 +51,6 @@ public class GoldenTomeHandler {
         if (tool == null || tome == null || tool.isEmpty() || tome.isEmpty()) return;
         if (!tool.getItem().isEnchantable(tool)) return;
 
-        Map<Enchantment, Integer> toolEnchants = EnchantmentHelper.getEnchantments(tool);
         Map<Enchantment, Integer> tomeEnchants = EnchantmentHelper.getEnchantments(tome);
 
         if (tomeEnchants.isEmpty()) return;
@@ -66,6 +61,7 @@ public class GoldenTomeHandler {
         int totalCost = 0;
         boolean applied = false;
         int globalLimit = ConfigHandler.maxEnchantmentLevel;
+        Set<String> allowed = getAllowedEnchantments();
 
         for (Map.Entry<Enchantment, Integer> entry : tomeEnchants.entrySet()) {
             Enchantment ench = entry.getKey();
@@ -73,7 +69,7 @@ public class GoldenTomeHandler {
             if (addLevel <= 0) continue;
 
             String enchName = ench.getRegistryName().toString();
-            if (!TOOL_MERGE_ENCHANTMENTS.contains(enchName)) continue;
+            if (!allowed.contains(enchName)) continue;
             if (!ench.canApply(tool)) continue;
 
             int originalLevel = outEnchants.getOrDefault(ench, 0);
@@ -121,15 +117,13 @@ public class GoldenTomeHandler {
         Map<Enchantment, Integer> tomeEnchants = EnchantmentHelper.getEnchantments(tome);
         Map<Enchantment, Integer> otherEnchants = EnchantmentHelper.getEnchantments(other);
 
-        Set<String> allowed = new HashSet<>();
-        for (String id : ConfigHandler.tomeBookMergeEnchantments) {
-            allowed.add(id);
-        }
+        Set<String> allowed = getAllowedEnchantments();
 
         ItemStack output = new ItemStack(tome.getItem());
         Map<Enchantment, Integer> merged = new HashMap<>(tomeEnchants);
         int totalCost = 0;
         int globalLimit = ConfigHandler.maxEnchantmentLevel;
+        boolean applied = false;
 
         for (Map.Entry<Enchantment, Integer> entry : otherEnchants.entrySet()) {
             Enchantment ench = entry.getKey();
@@ -154,9 +148,10 @@ public class GoldenTomeHandler {
             }
 
             merged.merge(ench, effectiveAdd, Integer::sum);
+            applied = true;
         }
 
-        if (merged.isEmpty()) return false;
+        if (!applied) return false;
 
         EnchantmentHelper.setEnchantments(merged, output);
         output.setRepairCost(0);

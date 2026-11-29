@@ -114,13 +114,16 @@ public class ModularArrowHelper {
         String headTrait = head.getTrait();
         String shaftTrait = shaft.getTrait();
 
-        if (headTrait != null && !headTrait.isEmpty() && headTrait.equals(shaftTrait)) {
+        boolean validHeadTrait = headTrait != null && !headTrait.isEmpty() && ArrowTraitRegistry.fromId(headTrait) != null;
+        boolean validShaftTrait = shaftTrait != null && !shaftTrait.isEmpty() && ArrowTraitRegistry.fromId(shaftTrait) != null;
+
+        if (validHeadTrait && validShaftTrait && headTrait.equals(shaftTrait)) {
             tooltip.add(TextFormatting.GRAY + I18n.translateToLocal("casualcreations.trait." + headTrait) + " II");
         } else {
-            if (headTrait != null && !headTrait.isEmpty()) {
+            if (validHeadTrait) {
                 tooltip.add(TextFormatting.GRAY + I18n.translateToLocal("casualcreations.trait." + headTrait) + " I");
             }
-            if (shaftTrait != null && !shaftTrait.isEmpty()) {
+            if (validShaftTrait) {
                 tooltip.add(TextFormatting.GRAY + I18n.translateToLocal("casualcreations.trait." + shaftTrait) + " I");
             }
         }

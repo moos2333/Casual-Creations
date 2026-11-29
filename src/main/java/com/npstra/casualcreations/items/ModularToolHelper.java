@@ -1,12 +1,9 @@
 package com.npstra.casualcreations.items;
 
-import com.google.common.collect.Multimap;
 import com.npstra.casualcreations.materials.HeadMaterial;
 import com.npstra.casualcreations.materials.MaterialRegistry;
 import com.npstra.casualcreations.materials.RodMaterial;
 import com.npstra.casualcreations.materials.TraitRegistry;
-import net.minecraft.entity.ai.attributes.AttributeModifier;
-import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.text.TextFormatting;
@@ -14,14 +11,10 @@ import net.minecraft.util.text.translation.I18n;
 import net.minecraftforge.oredict.OreDictionary;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.HashMap;
 import java.util.Map;
 
 public class ModularToolHelper {
-    private static final UUID ATTACK_DAMAGE_MODIFIER = UUID.fromString("CB3F55D3-645C-4F38-A497-9C13A33DB5CF");
-    private static final UUID ATTACK_SPEED_MODIFIER = UUID.fromString("FA233E1C-4180-4865-B01B-BCCE9785ACA3");
-
     private static final Map<String, Float> HEAD_DAMAGE_CACHE = new HashMap<>();
     private static final Map<String, Float> ROD_DAMAGE_CACHE = new HashMap<>();
     private static final Map<String, Float> HEAD_SPEED_CACHE = new HashMap<>();
@@ -119,6 +112,12 @@ public class ModularToolHelper {
     public static RodMaterial getRod(ItemStack stack) {
         String name = getRodMaterial(stack);
         return name != null ? MaterialRegistry.getRod(name) : null;
+    }
+
+    public static String getLocalizedMaterialName(String materialName) {
+        String key = "casualcreations.material." + materialName;
+        String translated = I18n.translateToLocal(key);
+        return key.equals(translated) ? materialName : translated;
     }
 
     public static void applyTraits(ItemStack stack, String headName, String rodName) {
@@ -264,16 +263,6 @@ public class ModularToolHelper {
         return head != null ? head.getHarvestLevel() : -1;
     }
 
-    public static void applyAttributeModifiers(Multimap<String, AttributeModifier> modifiers, EntityEquipmentSlot slot, ItemStack stack, float baseDamage, float baseSpeed, float toolFactor) {
-        if (slot != EntityEquipmentSlot.MAINHAND) return;
-        modifiers.removeAll("generic.attackDamage");
-        modifiers.removeAll("generic.attackSpeed");
-        float damage = getCachedDamage(stack, baseDamage, toolFactor);
-        float speed = getCachedSpeed(stack, baseSpeed);
-        modifiers.put("generic.attackDamage", new AttributeModifier(ATTACK_DAMAGE_MODIFIER, "Weapon modifier", damage, 0));
-        modifiers.put("generic.attackSpeed", new AttributeModifier(ATTACK_SPEED_MODIFIER, "Weapon modifier", speed - 4.0f, 0));
-    }
-
     public static boolean isRepairable(ItemStack tool, ItemStack repair) {
         String headName = getHeadMaterial(tool);
         String rodName = getRodMaterial(tool);
@@ -315,13 +304,16 @@ public class ModularToolHelper {
         String headTrait = head.getTrait();
         String rodTrait = rod.getTrait();
 
-        if (headTrait != null && !headTrait.isEmpty() && rodTrait != null && headTrait.equals(rodTrait)) {
+        boolean validHeadTrait = headTrait != null && !headTrait.isEmpty() && TraitRegistry.fromId(headTrait) != null;
+        boolean validRodTrait = rodTrait != null && !rodTrait.isEmpty() && TraitRegistry.fromId(rodTrait) != null;
+
+        if (validHeadTrait && validRodTrait && headTrait.equals(rodTrait)) {
             tooltip.add(TextFormatting.GRAY + I18n.translateToLocal("casualcreations.trait." + headTrait) + " II");
         } else {
-            if (headTrait != null && !headTrait.isEmpty()) {
+            if (validHeadTrait) {
                 tooltip.add(TextFormatting.GRAY + I18n.translateToLocal("casualcreations.trait." + headTrait) + " I");
             }
-            if (rodTrait != null && !rodTrait.isEmpty()) {
+            if (validRodTrait) {
                 tooltip.add(TextFormatting.GRAY + I18n.translateToLocal("casualcreations.trait." + rodTrait) + " I");
             }
         }

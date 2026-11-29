@@ -50,8 +50,9 @@ public class RangeMaterialLoader {
         for (String name : ARROW_HEAD_MATERIALS) {
             try {
                 String path = "/assets/" + CasualCreations.MODID + "/materials/arrow_heads/" + name + ".json";
-                try (InputStreamReader reader = new InputStreamReader(
-                        CasualCreations.class.getResourceAsStream(path), StandardCharsets.UTF_8)) {
+                java.io.InputStream stream = CasualCreations.class.getResourceAsStream(path);
+                if (stream == null) continue;
+                try (InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
                     ArrowHeadMaterial material = GSON.fromJson(reader, ArrowHeadMaterial.class);
                     if (material.getName() != null && isValidArrowHead(material)) {
                         map.put(name, material);
@@ -67,8 +68,9 @@ public class RangeMaterialLoader {
         for (String name : ARROW_SHAFT_MATERIALS) {
             try {
                 String path = "/assets/" + CasualCreations.MODID + "/materials/arrow_shafts/" + name + ".json";
-                try (InputStreamReader reader = new InputStreamReader(
-                        CasualCreations.class.getResourceAsStream(path), StandardCharsets.UTF_8)) {
+                java.io.InputStream stream = CasualCreations.class.getResourceAsStream(path);
+                if (stream == null) continue;
+                try (InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
                     ArrowShaftMaterial material = GSON.fromJson(reader, ArrowShaftMaterial.class);
                     if (material.getName() != null && isValidArrowShaft(material)) {
                         map.put(name, material);

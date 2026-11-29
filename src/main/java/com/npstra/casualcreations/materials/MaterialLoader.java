@@ -8,7 +8,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.File;
-import java.io.FileReader;
+import java.io.FileInputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
@@ -50,8 +50,9 @@ public class MaterialLoader {
         for (String name : HEAD_MATERIALS) {
             try {
                 String path = "/assets/" + CasualCreations.MODID + "/materials/heads/" + name + ".json";
-                try (InputStreamReader reader = new InputStreamReader(
-                        CasualCreations.class.getResourceAsStream(path), StandardCharsets.UTF_8)) {
+                java.io.InputStream stream = CasualCreations.class.getResourceAsStream(path);
+                if (stream == null) continue;
+                try (InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
                     HeadMaterial material = GSON.fromJson(reader, HeadMaterial.class);
                     if (material.getName() != null && isValidHead(material)) {
                         map.put(name, material);
@@ -67,8 +68,9 @@ public class MaterialLoader {
         for (String name : ROD_MATERIALS) {
             try {
                 String path = "/assets/" + CasualCreations.MODID + "/materials/rods/" + name + ".json";
-                try (InputStreamReader reader = new InputStreamReader(
-                        CasualCreations.class.getResourceAsStream(path), StandardCharsets.UTF_8)) {
+                java.io.InputStream stream = CasualCreations.class.getResourceAsStream(path);
+                if (stream == null) continue;
+                try (InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
                     RodMaterial material = GSON.fromJson(reader, RodMaterial.class);
                     if (material.getName() != null && isValidRod(material)) {
                         map.put(name, material);
@@ -86,7 +88,7 @@ public class MaterialLoader {
         File[] files = headsDir.listFiles((dir, name) -> name.endsWith(".json"));
         if (files == null) return;
         for (File file : files) {
-            try (FileReader reader = new FileReader(file)) {
+            try (InputStreamReader reader = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
                 HeadMaterial material = GSON.fromJson(reader, HeadMaterial.class);
                 if (material.getName() != null && isValidHead(material)) {
                     map.put(material.getName(), material);
@@ -103,7 +105,7 @@ public class MaterialLoader {
         File[] files = rodsDir.listFiles((dir, name) -> name.endsWith(".json"));
         if (files == null) return;
         for (File file : files) {
-            try (FileReader reader = new FileReader(file)) {
+            try (InputStreamReader reader = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
                 RodMaterial material = GSON.fromJson(reader, RodMaterial.class);
                 if (material.getName() != null && isValidRod(material)) {
                     map.put(material.getName(), material);
