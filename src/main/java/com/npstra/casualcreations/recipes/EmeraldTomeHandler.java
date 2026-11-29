@@ -43,6 +43,6 @@ public class EmeraldTomeHandler {
         output.setRepairCost(0);
 
         event.setOutput(output);
-        event.setCost(cost);
+        event.setCost(cost + AnvilRenameHelper.applyRename(left, output, event.getName()));
     }
 }

@@ -50,9 +50,6 @@ public class ModularArrowHelper {
 
         if (headTrait != null) {
             speed += headTrait.getSpeedBonus();
-            if (headTrait == ArrowTraitRegistry.HEAVY) {
-                speed -= 0.3f;
-            }
         }
         if (shaftTrait != null) {
             multi += shaftTrait.getSpeedMultiplierBonus();

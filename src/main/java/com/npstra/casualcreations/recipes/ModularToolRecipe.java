@@ -50,7 +50,7 @@ public class ModularToolRecipe extends IForgeRegistryEntry.Impl<IRecipe> impleme
 
     @Override
     public boolean canFit(int width, int height) {
-        return (width >= 2 && height >= 2) || (width >= 3 && height >= 3);
+        return width >= 2 && height >= 2;
     }
 
     @Override

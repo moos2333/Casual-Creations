@@ -77,14 +77,14 @@ public class EntityModularArrow extends EntityTippedArrow {
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (headMaterial != null) tag.setString("ArrowHead", headMaterial);
-        if (shaftMaterial != null) tag.setString("ArrowShaft", shaftMaterial);
+        if (headMaterial != null) tag.setString(IModularArrow.TAG_HEAD, headMaterial);
+        if (shaftMaterial != null) tag.setString(IModularArrow.TAG_SHAFT, shaftMaterial);
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (tag.hasKey("ArrowHead")) headMaterial = tag.getString("ArrowHead");
-        if (tag.hasKey("ArrowShaft")) shaftMaterial = tag.getString("ArrowShaft");
+        if (tag.hasKey(IModularArrow.TAG_HEAD)) headMaterial = tag.getString(IModularArrow.TAG_HEAD);
+        if (tag.hasKey(IModularArrow.TAG_SHAFT)) shaftMaterial = tag.getString(IModularArrow.TAG_SHAFT);
     }
 }

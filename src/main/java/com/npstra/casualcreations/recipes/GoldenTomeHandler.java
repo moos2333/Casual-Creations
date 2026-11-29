@@ -97,7 +97,7 @@ public class GoldenTomeHandler {
         output.setRepairCost(0);
 
         event.setOutput(output);
-        event.setCost(totalCost);
+        event.setCost(totalCost + AnvilRenameHelper.applyRename(tool, output, event.getName()));
     }
 
     private static boolean tryMergeBooks(ItemStack left, ItemStack right, AnvilUpdateEvent event) {
@@ -157,7 +157,8 @@ public class GoldenTomeHandler {
         output.setRepairCost(0);
 
         event.setOutput(output);
-        event.setCost(other.getItem() instanceof ItemGoldenTome ? 0 : totalCost / 2);
+        int renameCost = AnvilRenameHelper.applyRename(tome, output, event.getName());
+        event.setCost((other.getItem() instanceof ItemGoldenTome ? 0 : totalCost / 2) + renameCost);
         return true;
     }
 }
