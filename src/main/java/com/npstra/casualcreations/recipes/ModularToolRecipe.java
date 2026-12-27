@@ -12,24 +12,24 @@ import net.minecraft.world.World;
 import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.registries.IForgeRegistryEntry;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
 public class ModularToolRecipe extends IForgeRegistryEntry.Impl<IRecipe> implements IRecipe {
-    private static final Map<String, ToolPattern> PATTERNS = new HashMap<>();
+    private static final Map<String, ToolPattern> PATTERNS = new LinkedHashMap<>();
 
     static {
-        PATTERNS.put("sword", new ToolPattern("sword", new String[]{" M ", " M ", " R "}, null, 2, 1, () -> ModItems.SWORD));
-        PATTERNS.put("pickaxe", new ToolPattern("pickaxe", new String[]{"MMM", " R ", " R "}, null, 3, 2, () -> ModItems.PICKAXE));
-        PATTERNS.put("axe", new ToolPattern("axe", new String[]{"MM ", "MR ", " R "}, null, 3, 2, () -> ModItems.AXE));
-        PATTERNS.put("shovel", new ToolPattern("shovel", new String[]{" M ", " R ", " R "}, null, 1, 2, () -> ModItems.SHOVEL));
-        PATTERNS.put("hoe", new ToolPattern("hoe", new String[]{"MM ", " R ", " R "}, null, 2, 2, () -> ModItems.HOE));
-        PATTERNS.put("knife", new ToolPattern("knife", new String[]{"   ", " M ", " R "}, new String[]{" M", " R"}, 1, 1, () -> ModItems.KNIFE));
-        PATTERNS.put("battleaxe", new ToolPattern("battleaxe", new String[]{"MMM", "MRM", " R "}, null, 5, 2, () -> ModItems.BATTLEAXE));
-        PATTERNS.put("war_hammer", new ToolPattern("war_hammer", new String[]{"M M", "MRM", " R "}, null, 4, 2, () -> ModItems.WAR_HAMMER));
-        PATTERNS.put("war_shovel", new ToolPattern("war_shovel", new String[]{" M ", "MRM", " R "}, null, 3, 2, () -> ModItems.WAR_SHOVEL));
-        PATTERNS.put("scythe", new ToolPattern("scythe", new String[]{"MMM", "M R", "  R"}, null, 4, 2, () -> ModItems.SCYTHE));
+        PATTERNS.put("sword", new ToolPattern(new String[]{" M ", " M ", " R "}, null, 2, 1, () -> ModItems.SWORD));
+        PATTERNS.put("pickaxe", new ToolPattern(new String[]{"MMM", " R ", " R "}, null, 3, 2, () -> ModItems.PICKAXE));
+        PATTERNS.put("axe", new ToolPattern(new String[]{"MM ", "MR ", " R "}, null, 3, 2, () -> ModItems.AXE));
+        PATTERNS.put("shovel", new ToolPattern(new String[]{" M ", " R ", " R "}, null, 1, 2, () -> ModItems.SHOVEL));
+        PATTERNS.put("hoe", new ToolPattern(new String[]{"MM ", " R ", " R "}, null, 2, 2, () -> ModItems.HOE));
+        PATTERNS.put("knife", new ToolPattern(new String[]{"   ", " M ", " R "}, new String[]{" M", " R"}, 1, 1, () -> ModItems.KNIFE));
+        PATTERNS.put("battleaxe", new ToolPattern(new String[]{"MMM", "MRM", " R "}, null, 5, 2, () -> ModItems.BATTLEAXE));
+        PATTERNS.put("war_hammer", new ToolPattern(new String[]{"M M", "MRM", " R "}, null, 4, 2, () -> ModItems.WAR_HAMMER));
+        PATTERNS.put("war_shovel", new ToolPattern(new String[]{" M ", "MRM", " R "}, null, 3, 2, () -> ModItems.WAR_SHOVEL));
+        PATTERNS.put("scythe", new ToolPattern(new String[]{"MMM", "M R", "  R"}, null, 4, 2, () -> ModItems.SCYTHE));
     }
 
     @Override
@@ -40,12 +40,10 @@ public class ModularToolRecipe extends IForgeRegistryEntry.Impl<IRecipe> impleme
     @Override
     public ItemStack getCraftingResult(InventoryCrafting inv) {
         ToolResult result = getResult(inv);
-        if (result != null) {
-            ItemStack stack = result.tool;
-            ((IModularTool) stack.getItem()).setMaterials(stack, result.head, result.rod);
-            return stack;
-        }
-        return ItemStack.EMPTY;
+        if (result == null) return ItemStack.EMPTY;
+        ItemStack stack = new ItemStack(result.tool);
+        ((IModularTool) stack.getItem()).setMaterials(stack, result.head, result.rod);
+        return stack;
     }
 
     @Override
@@ -74,115 +72,57 @@ public class ModularToolRecipe extends IForgeRegistryEntry.Impl<IRecipe> impleme
         int width = inv.getWidth();
         int height = inv.getHeight();
         if (width == 2 && height == 2) {
-            return match2x2(inv);
-        } else if (width == 3 && height == 3) {
-            return match3x3(inv);
+            ItemStack core = inv.getStackInSlot(2);
+            if (core.isEmpty() || core.getItem() != ModItems.FORGE_CORE) return null;
+            ToolPattern pattern = PATTERNS.get("knife");
+            return pattern != null && pattern.shape2x2 != null
+                    ? matchShape(inv, pattern.shape2x2, 2, 2, pattern) : null;
+        }
+        if (width == 3 && height == 3) {
+            ItemStack core = inv.getStackInSlot(6);
+            if (core.isEmpty() || core.getItem() != ModItems.FORGE_CORE) return null;
+            for (ToolPattern pattern : PATTERNS.values()) {
+                if (pattern.shape == null) continue;
+                ToolResult result = matchShape(inv, pattern.shape, 6, 3, pattern);
+                if (result != null) return result;
+                result = matchShape(inv, pattern.flipped, 6, 3, pattern);
+                if (result != null) return result;
+            }
         }
         return null;
     }
 
-    private ToolResult match2x2(InventoryCrafting inv) {
-        ItemStack core = inv.getStackInSlot(2);
-        if (core.isEmpty() || core.getItem() != ModItems.FORGE_CORE) return null;
-
-        ToolPattern pattern = PATTERNS.get("knife");
-        if (pattern == null || pattern.shape2x2 == null) return null;
-
+    private ToolResult matchShape(InventoryCrafting inv, String[] shape, int coreIndex, int width, ToolPattern pattern) {
         String headMaterial = null;
         String rodMaterial = null;
         int headCount = 0;
         int rodCount = 0;
-        boolean match = true;
 
-        for (int row = 0; row < 2; row++) {
-            for (int col = 0; col < 2; col++) {
-                int index = row * 2 + col;
-                if (index == 2) continue;
-                char c = pattern.shape2x2[row].charAt(col);
-                ItemStack stack = inv.getStackInSlot(index);
-                if (c == 'M') {
-                    if (stack.isEmpty()) { match = false; break; }
-                    String mat = getHeadMaterial(stack);
-                    if (mat == null) { match = false; break; }
-                    if (headMaterial == null) headMaterial = mat;
-                    else if (!headMaterial.equals(mat)) { match = false; break; }
-                    headCount++;
-                } else if (c == 'R') {
-                    if (stack.isEmpty()) { match = false; break; }
-                    String mat = getRodMaterial(stack);
-                    if (mat == null) { match = false; break; }
-                    if (rodMaterial == null) rodMaterial = mat;
-                    else if (!rodMaterial.equals(mat)) { match = false; break; }
-                    rodCount++;
-                } else {
-                    if (!stack.isEmpty()) { match = false; break; }
-                }
-            }
-            if (!match) break;
-        }
-
-        if (match && headCount == pattern.headCount && rodCount == pattern.rodCount && headMaterial != null && rodMaterial != null) {
-            return new ToolResult(pattern.toolSupplier.get(), headMaterial, rodMaterial);
-        }
-        return null;
-    }
-
-    private ToolResult match3x3(InventoryCrafting inv) {
-        ItemStack core = inv.getStackInSlot(6);
-        if (core.isEmpty() || core.getItem() != ModItems.FORGE_CORE) return null;
-
-        for (Map.Entry<String, ToolPattern> entry : PATTERNS.entrySet()) {
-            ToolPattern pattern = entry.getValue();
-            if (pattern.shape == null) continue;
-
-            ToolResult result = tryMatch(inv, pattern.shape, pattern);
-            if (result != null) return result;
-
-            String[] flipped = new String[3];
-            for (int i = 0; i < 3; i++) {
-                flipped[i] = new StringBuilder(pattern.shape[i]).reverse().toString();
-            }
-            result = tryMatch(inv, flipped, pattern);
-            if (result != null) return result;
-        }
-        return null;
-    }
-
-    private ToolResult tryMatch(InventoryCrafting inv, String[] shape, ToolPattern pattern) {
-        String headMaterial = null;
-        String rodMaterial = null;
-        int headCount = 0;
-        int rodCount = 0;
-        boolean match = true;
-
-        for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < 3; col++) {
-                int index = row * 3 + col;
-                if (index == 6) continue;
+        for (int row = 0; row < shape.length; row++) {
+            for (int col = 0; col < width; col++) {
+                int index = row * width + col;
+                if (index == coreIndex) continue;
                 char c = shape[row].charAt(col);
                 ItemStack stack = inv.getStackInSlot(index);
                 if (c == 'M') {
-                    if (stack.isEmpty()) { match = false; break; }
+                    if (stack.isEmpty()) return null;
                     String mat = getHeadMaterial(stack);
-                    if (mat == null) { match = false; break; }
-                    if (headMaterial == null) headMaterial = mat;
-                    else if (!headMaterial.equals(mat)) { match = false; break; }
+                    if (mat == null || (headMaterial != null && !headMaterial.equals(mat))) return null;
+                    headMaterial = mat;
                     headCount++;
                 } else if (c == 'R') {
-                    if (stack.isEmpty()) { match = false; break; }
+                    if (stack.isEmpty()) return null;
                     String mat = getRodMaterial(stack);
-                    if (mat == null) { match = false; break; }
-                    if (rodMaterial == null) rodMaterial = mat;
-                    else if (!rodMaterial.equals(mat)) { match = false; break; }
+                    if (mat == null || (rodMaterial != null && !rodMaterial.equals(mat))) return null;
+                    rodMaterial = mat;
                     rodCount++;
-                } else {
-                    if (!stack.isEmpty()) { match = false; break; }
+                } else if (!stack.isEmpty()) {
+                    return null;
                 }
             }
-            if (!match) break;
         }
 
-        if (match && headCount == pattern.headCount && rodCount == pattern.rodCount && headMaterial != null && rodMaterial != null) {
+        if (headCount == pattern.headCount && rodCount == pattern.rodCount && headMaterial != null && rodMaterial != null) {
             return new ToolResult(pattern.toolSupplier.get(), headMaterial, rodMaterial);
         }
         return null;
@@ -192,10 +132,8 @@ public class ModularToolRecipe extends IForgeRegistryEntry.Impl<IRecipe> impleme
         String regName = stack.getItem().getRegistryName().toString();
         String mat = MaterialRegistry.getHeadNameByItem(regName);
         if (mat != null) return mat;
-        int[] ids = OreDictionary.getOreIDs(stack);
-        for (int id : ids) {
-            String ore = OreDictionary.getOreName(id);
-            String mapped = MaterialRegistry.getHeadNameByOreDict(ore);
+        for (int id : OreDictionary.getOreIDs(stack)) {
+            String mapped = MaterialRegistry.getHeadNameByOreDict(OreDictionary.getOreName(id));
             if (mapped != null) return mapped;
         }
         return null;
@@ -205,40 +143,47 @@ public class ModularToolRecipe extends IForgeRegistryEntry.Impl<IRecipe> impleme
         String regName = stack.getItem().getRegistryName().toString();
         String mat = MaterialRegistry.getRodNameByItem(regName);
         if (mat != null) return mat;
-        int[] ids = OreDictionary.getOreIDs(stack);
-        for (int id : ids) {
-            String ore = OreDictionary.getOreName(id);
-            String mapped = MaterialRegistry.getRodNameByOreDict(ore);
+        for (int id : OreDictionary.getOreIDs(stack)) {
+            String mapped = MaterialRegistry.getRodNameByOreDict(OreDictionary.getOreName(id));
             if (mapped != null) return mapped;
         }
         return null;
     }
 
     private static class ToolPattern {
-        final String name;
         final String[] shape;
+        final String[] flipped;
         final String[] shape2x2;
         final int headCount;
         final int rodCount;
         final Supplier<Item> toolSupplier;
 
-        ToolPattern(String name, String[] shape, String[] shape2x2, int headCount, int rodCount, Supplier<Item> toolSupplier) {
-            this.name = name;
+        ToolPattern(String[] shape, String[] shape2x2, int headCount, int rodCount, Supplier<Item> toolSupplier) {
             this.shape = shape;
+            this.flipped = flip(shape);
             this.shape2x2 = shape2x2;
             this.headCount = headCount;
             this.rodCount = rodCount;
             this.toolSupplier = toolSupplier;
         }
+
+        private static String[] flip(String[] shape) {
+            if (shape == null) return null;
+            String[] result = new String[shape.length];
+            for (int i = 0; i < shape.length; i++) {
+                result[i] = new StringBuilder(shape[i]).reverse().toString();
+            }
+            return result;
+        }
     }
 
     private static class ToolResult {
-        final ItemStack tool;
+        final Item tool;
         final String head;
         final String rod;
 
         ToolResult(Item tool, String head, String rod) {
-            this.tool = new ItemStack(tool);
+            this.tool = tool;
             this.head = head;
             this.rod = rod;
         }

@@ -7,16 +7,16 @@ public final class AnvilRenameHelper {
     private AnvilRenameHelper() {
     }
 
-    public static int applyRename(ItemStack source, ItemStack output, String name) {
+    public static int applyRename(ItemStack left, ItemStack output, String name) {
         if (name == null) return 0;
 
         if (name.trim().isEmpty()) {
-            if (!source.hasDisplayName()) return 0;
+            if (!left.hasDisplayName()) return 0;
             output.clearCustomName();
             return 1;
         }
 
-        if (name.equals(source.getDisplayName())) return 0;
+        if (name.equals(left.getDisplayName())) return 0;
         output.setStackDisplayName(name);
         return 1;
     }

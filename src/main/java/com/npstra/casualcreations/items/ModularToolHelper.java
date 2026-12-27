@@ -11,87 +11,32 @@ import net.minecraft.util.text.translation.I18n;
 import net.minecraftforge.oredict.OreDictionary;
 
 import java.util.List;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class ModularToolHelper {
-    private static final Map<String, Float> HEAD_DAMAGE_CACHE = new HashMap<>();
-    private static final Map<String, Float> ROD_DAMAGE_CACHE = new HashMap<>();
-    private static final Map<String, Float> HEAD_SPEED_CACHE = new HashMap<>();
-    private static final Map<String, Float> ROD_SPEED_CACHE = new HashMap<>();
-    private static final Map<String, Integer> HEAD_DURABILITY_CACHE = new HashMap<>();
-    private static final Map<String, Float> ROD_DURABILITY_CACHE = new HashMap<>();
-    private static final Map<String, Integer> HEAD_ENCHANT_CACHE = new HashMap<>();
-    private static final Map<String, Float> ROD_ENCHANT_CACHE = new HashMap<>();
-    private static final Map<String, Float> HEAD_MINING_CACHE = new HashMap<>();
-    private static final Map<String, Float> ROD_MINING_CACHE = new HashMap<>();
+    private static final Map<CacheKey, ToolStats> STATS_CACHE = new ConcurrentHashMap<>();
+    private static volatile int cachedVersion = -1;
 
-    private static String getKey(String head, String rod, float factor) {
-        return MaterialRegistry.getVersion() + "|" + head + "|" + rod + "|" + factor;
-    }
-
-    private static String getKey(String head, String rod) {
-        return getKey(head, rod, 0f);
-    }
-
-    private static void ensureDamageCache(String head, String rod, float toolFactor) {
-        String key = getKey(head, rod, toolFactor);
-        if (!HEAD_DAMAGE_CACHE.containsKey(key)) {
-            HeadMaterial h = MaterialRegistry.getHead(head);
-            RodMaterial r = MaterialRegistry.getRod(rod);
-            if (h != null && r != null) {
-                HEAD_DAMAGE_CACHE.put(key, h.getAttackDamage() * toolFactor);
-                ROD_DAMAGE_CACHE.put(key, r.getDamageMultiplier());
-            }
+    private static ToolStats getStats(NBTTagCompound tag, float toolFactor) {
+        if (tag == null || !tag.hasKey(IModularTool.TAG_HEAD) || !tag.hasKey(IModularTool.TAG_ROD)) {
+            return null;
         }
-    }
-
-    private static void ensureSpeedCache(String head, String rod) {
-        String key = getKey(head, rod);
-        if (!HEAD_SPEED_CACHE.containsKey(key)) {
-            HeadMaterial h = MaterialRegistry.getHead(head);
-            RodMaterial r = MaterialRegistry.getRod(rod);
-            if (h != null && r != null) {
-                HEAD_SPEED_CACHE.put(key, h.getAttackSpeed());
-                ROD_SPEED_CACHE.put(key, r.getAttackSpeedMultiplier());
-            }
+        String head = tag.getString(IModularTool.TAG_HEAD);
+        String rod = tag.getString(IModularTool.TAG_ROD);
+        int version = MaterialRegistry.getVersion();
+        if (version != cachedVersion) {
+            STATS_CACHE.clear();
+            cachedVersion = version;
         }
-    }
-
-    private static void ensureDurabilityCache(String head, String rod) {
-        String key = getKey(head, rod);
-        if (!HEAD_DURABILITY_CACHE.containsKey(key)) {
-            HeadMaterial h = MaterialRegistry.getHead(head);
-            RodMaterial r = MaterialRegistry.getRod(rod);
-            if (h != null && r != null) {
-                HEAD_DURABILITY_CACHE.put(key, h.getDurability());
-                ROD_DURABILITY_CACHE.put(key, r.getDurabilityMultiplier());
-            }
+        CacheKey key = new CacheKey(version, head, rod, toolFactor);
+        ToolStats stats = STATS_CACHE.get(key);
+        if (stats == null) {
+            ToolStats computed = ToolStats.of(head, rod, toolFactor);
+            ToolStats existing = STATS_CACHE.putIfAbsent(key, computed);
+            stats = existing != null ? existing : computed;
         }
-    }
-
-    private static void ensureEnchantCache(String head, String rod) {
-        String key = getKey(head, rod);
-        if (!HEAD_ENCHANT_CACHE.containsKey(key)) {
-            HeadMaterial h = MaterialRegistry.getHead(head);
-            RodMaterial r = MaterialRegistry.getRod(rod);
-            if (h != null && r != null) {
-                HEAD_ENCHANT_CACHE.put(key, h.getEnchantability());
-                ROD_ENCHANT_CACHE.put(key, r.getEnchantabilityMultiplier());
-            }
-        }
-    }
-
-    private static void ensureMiningCache(String head, String rod) {
-        String key = getKey(head, rod);
-        if (!HEAD_MINING_CACHE.containsKey(key)) {
-            HeadMaterial h = MaterialRegistry.getHead(head);
-            RodMaterial r = MaterialRegistry.getRod(rod);
-            if (h != null && r != null) {
-                HEAD_MINING_CACHE.put(key, h.getMiningSpeed());
-                ROD_MINING_CACHE.put(key, r.getSpeedMultiplier());
-            }
-        }
+        return stats.valid ? stats : null;
     }
 
     private static String getHeadMaterial(ItemStack stack) {
@@ -173,89 +118,39 @@ public class ModularToolHelper {
         tag.setInteger(IModularTool.TAG_TRAIT_ENCHANT, enchant);
     }
 
-    private static float getTraitDamage(ItemStack stack) {
-        NBTTagCompound tag = stack.getTagCompound();
-        return tag != null && tag.hasKey(IModularTool.TAG_TRAIT_DAMAGE) ? tag.getFloat(IModularTool.TAG_TRAIT_DAMAGE) : 0f;
-    }
-
-    private static float getTraitSpeed(ItemStack stack) {
-        NBTTagCompound tag = stack.getTagCompound();
-        return tag != null && tag.hasKey(IModularTool.TAG_TRAIT_SPEED) ? tag.getFloat(IModularTool.TAG_TRAIT_SPEED) : 0f;
-    }
-
-    private static int getTraitDurability(ItemStack stack) {
-        NBTTagCompound tag = stack.getTagCompound();
-        return tag != null && tag.hasKey(IModularTool.TAG_TRAIT_DURABILITY) ? tag.getInteger(IModularTool.TAG_TRAIT_DURABILITY) : 0;
-    }
-
-    private static float getTraitMining(ItemStack stack) {
-        NBTTagCompound tag = stack.getTagCompound();
-        return tag != null && tag.hasKey(IModularTool.TAG_TRAIT_MINING) ? tag.getFloat(IModularTool.TAG_TRAIT_MINING) : 0f;
-    }
-
-    private static int getTraitEnchant(ItemStack stack) {
-        NBTTagCompound tag = stack.getTagCompound();
-        return tag != null && tag.hasKey(IModularTool.TAG_TRAIT_ENCHANT) ? tag.getInteger(IModularTool.TAG_TRAIT_ENCHANT) : 0;
-    }
-
     public static float getCachedDamage(ItemStack stack, float baseDamage, float toolFactor) {
-        String headName = getHeadMaterial(stack);
-        String rodName = getRodMaterial(stack);
-        if (headName == null || rodName == null) return baseDamage;
-        ensureDamageCache(headName, rodName, toolFactor);
-        String key = getKey(headName, rodName, toolFactor);
-        Float headBonus = HEAD_DAMAGE_CACHE.get(key);
-        Float rodMult = ROD_DAMAGE_CACHE.get(key);
-        if (headBonus == null || rodMult == null) return baseDamage;
-        return (baseDamage + headBonus) * rodMult + getTraitDamage(stack);
+        NBTTagCompound tag = stack.getTagCompound();
+        ToolStats stats = getStats(tag, toolFactor);
+        if (stats == null) return baseDamage;
+        return (baseDamage + stats.headDamage) * stats.rodDamage + tag.getFloat(IModularTool.TAG_TRAIT_DAMAGE);
     }
 
     public static float getCachedSpeed(ItemStack stack, float baseSpeed) {
-        String headName = getHeadMaterial(stack);
-        String rodName = getRodMaterial(stack);
-        if (headName == null || rodName == null) return baseSpeed;
-        ensureSpeedCache(headName, rodName);
-        String key = getKey(headName, rodName);
-        Float headSpeed = HEAD_SPEED_CACHE.get(key);
-        Float rodSpeed = ROD_SPEED_CACHE.get(key);
-        if (headSpeed == null || rodSpeed == null) return baseSpeed;
-        return (baseSpeed + headSpeed) * rodSpeed + getTraitSpeed(stack);
+        NBTTagCompound tag = stack.getTagCompound();
+        ToolStats stats = getStats(tag, 0f);
+        if (stats == null) return baseSpeed;
+        return (baseSpeed + stats.headSpeed) * stats.rodSpeed + tag.getFloat(IModularTool.TAG_TRAIT_SPEED);
     }
 
     public static int getCachedDurability(ItemStack stack, int baseDurability) {
-        String headName = getHeadMaterial(stack);
-        String rodName = getRodMaterial(stack);
-        if (headName == null || rodName == null) return baseDurability;
-        ensureDurabilityCache(headName, rodName);
-        String key = getKey(headName, rodName);
-        Integer headDura = HEAD_DURABILITY_CACHE.get(key);
-        Float rodDura = ROD_DURABILITY_CACHE.get(key);
-        if (headDura == null || rodDura == null) return baseDurability;
-        return (int) ((baseDurability + headDura) * rodDura) + getTraitDurability(stack);
+        NBTTagCompound tag = stack.getTagCompound();
+        ToolStats stats = getStats(tag, 0f);
+        if (stats == null) return baseDurability;
+        return (int) ((baseDurability + stats.headDurability) * stats.rodDurability) + tag.getInteger(IModularTool.TAG_TRAIT_DURABILITY);
     }
 
     public static int getCachedEnchant(ItemStack stack) {
-        String headName = getHeadMaterial(stack);
-        String rodName = getRodMaterial(stack);
-        if (headName == null || rodName == null) return 0;
-        ensureEnchantCache(headName, rodName);
-        String key = getKey(headName, rodName);
-        Integer headEnchant = HEAD_ENCHANT_CACHE.get(key);
-        Float rodEnchant = ROD_ENCHANT_CACHE.get(key);
-        if (headEnchant == null || rodEnchant == null) return 0;
-        return (int) (headEnchant * rodEnchant) + getTraitEnchant(stack);
+        NBTTagCompound tag = stack.getTagCompound();
+        ToolStats stats = getStats(tag, 0f);
+        if (stats == null) return 0;
+        return (int) (stats.headEnchant * stats.rodEnchant) + tag.getInteger(IModularTool.TAG_TRAIT_ENCHANT);
     }
 
     public static float getDestroySpeed(ItemStack stack, float baseSpeed) {
-        String headName = getHeadMaterial(stack);
-        String rodName = getRodMaterial(stack);
-        if (headName == null || rodName == null) return baseSpeed;
-        ensureMiningCache(headName, rodName);
-        String key = getKey(headName, rodName);
-        Float headMining = HEAD_MINING_CACHE.get(key);
-        Float rodMining = ROD_MINING_CACHE.get(key);
-        if (headMining == null || rodMining == null) return baseSpeed;
-        return (baseSpeed + headMining) * rodMining + getTraitMining(stack);
+        NBTTagCompound tag = stack.getTagCompound();
+        ToolStats stats = getStats(tag, 0f);
+        if (stats == null) return baseSpeed;
+        return (baseSpeed + stats.headMining) * stats.rodMining + tag.getFloat(IModularTool.TAG_TRAIT_MINING);
     }
 
     public static int getHarvestLevel(ItemStack stack, String toolClass) {
@@ -316,6 +211,75 @@ public class ModularToolHelper {
             if (validRodTrait) {
                 tooltip.add(TextFormatting.GRAY + I18n.translateToLocal("casualcreations.trait." + rodTrait) + " I");
             }
+        }
+    }
+
+    private static final class CacheKey {
+        private final int version;
+        private final String head;
+        private final String rod;
+        private final int factorBits;
+        private final int hash;
+
+        CacheKey(int version, String head, String rod, float factor) {
+            this.version = version;
+            this.head = head;
+            this.rod = rod;
+            this.factorBits = Float.floatToIntBits(factor);
+            int h = version;
+            h = 31 * h + head.hashCode();
+            h = 31 * h + rod.hashCode();
+            h = 31 * h + factorBits;
+            this.hash = h;
+        }
+
+        @Override
+        public int hashCode() {
+            return hash;
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            if (this == obj) return true;
+            if (!(obj instanceof CacheKey)) return false;
+            CacheKey other = (CacheKey) obj;
+            return version == other.version && factorBits == other.factorBits
+                    && head.equals(other.head) && rod.equals(other.rod);
+        }
+    }
+
+    private static final class ToolStats {
+        static final ToolStats INVALID = new ToolStats();
+
+        boolean valid;
+        float headDamage;
+        float rodDamage;
+        float headSpeed;
+        float rodSpeed;
+        int headDurability;
+        float rodDurability;
+        int headEnchant;
+        float rodEnchant;
+        float headMining;
+        float rodMining;
+
+        static ToolStats of(String headName, String rodName, float toolFactor) {
+            HeadMaterial head = MaterialRegistry.getHead(headName);
+            RodMaterial rod = MaterialRegistry.getRod(rodName);
+            if (head == null || rod == null) return INVALID;
+            ToolStats stats = new ToolStats();
+            stats.valid = true;
+            stats.headDamage = head.getAttackDamage() * toolFactor;
+            stats.rodDamage = rod.getDamageMultiplier();
+            stats.headSpeed = head.getAttackSpeed();
+            stats.rodSpeed = rod.getAttackSpeedMultiplier();
+            stats.headDurability = head.getDurability();
+            stats.rodDurability = rod.getDurabilityMultiplier();
+            stats.headEnchant = head.getEnchantability();
+            stats.rodEnchant = rod.getEnchantabilityMultiplier();
+            stats.headMining = head.getMiningSpeed();
+            stats.rodMining = rod.getSpeedMultiplier();
+            return stats;
         }
     }
 }

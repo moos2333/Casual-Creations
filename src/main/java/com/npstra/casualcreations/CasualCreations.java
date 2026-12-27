@@ -7,7 +7,6 @@ import com.npstra.casualcreations.materials.MaterialLoader;
 import com.npstra.casualcreations.materials.projectile.RangeMaterialLoader;
 import com.npstra.casualcreations.recipes.ModularToolRecipe;
 import com.npstra.casualcreations.recipes.ModularArrowRecipe;
-import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.util.ResourceLocation;
@@ -56,10 +55,6 @@ public class CasualCreations {
 
     @Mod.EventBusSubscriber
     public static class RegistrationHandler {
-        @SubscribeEvent
-        public static void registerBlocks(RegistryEvent.Register<Block> event) {
-        }
-
         @SubscribeEvent
         public static void registerItems(RegistryEvent.Register<Item> event) {
             event.getRegistry().register(ModItems.FORGE_CORE);

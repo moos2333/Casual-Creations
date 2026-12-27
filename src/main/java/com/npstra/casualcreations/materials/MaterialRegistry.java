@@ -5,25 +5,25 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class MaterialRegistry {
-    private static Map<String, HeadMaterial> heads = new HashMap<>();
-    private static Map<String, RodMaterial> rods = new HashMap<>();
-    private static Map<String, String> headItemMap = new HashMap<>();
-    private static Map<String, String> rodItemMap = new HashMap<>();
-    private static Map<String, String> headOreMap = new HashMap<>();
-    private static Map<String, String> rodOreMap = new HashMap<>();
-    private static int version = 0;
+    private static volatile Map<String, HeadMaterial> heads = Collections.emptyMap();
+    private static volatile Map<String, RodMaterial> rods = Collections.emptyMap();
+    private static volatile Map<String, String> headItemMap = Collections.emptyMap();
+    private static volatile Map<String, String> rodItemMap = Collections.emptyMap();
+    private static volatile Map<String, String> headOreMap = Collections.emptyMap();
+    private static volatile Map<String, String> rodOreMap = Collections.emptyMap();
+    private static volatile int version = 0;
 
     public static void setHeads(Map<String, HeadMaterial> map) {
         heads = Collections.unmodifiableMap(new HashMap<>(map));
-        buildHeadItemMap();
-        buildHeadOreMap();
+        headItemMap = buildHeadItemMap(heads);
+        headOreMap = buildHeadOreMap(heads);
         version++;
     }
 
     public static void setRods(Map<String, RodMaterial> map) {
         rods = Collections.unmodifiableMap(new HashMap<>(map));
-        buildRodItemMap();
-        buildRodOreMap();
+        rodItemMap = buildRodItemMap(rods);
+        rodOreMap = buildRodOreMap(rods);
         version++;
     }
 
@@ -50,32 +50,34 @@ public class MaterialRegistry {
         return rodOreMap.get(oreName);
     }
 
-    private static void buildHeadItemMap() {
-        headItemMap.clear();
-        for (Map.Entry<String, HeadMaterial> entry : heads.entrySet()) {
+    private static Map<String, String> buildHeadItemMap(Map<String, HeadMaterial> source) {
+        Map<String, String> map = new HashMap<>();
+        for (Map.Entry<String, HeadMaterial> entry : source.entrySet()) {
             String item = entry.getValue().getItem();
             if (item != null && !item.isEmpty()) {
-                headItemMap.put(item, entry.getKey());
+                map.put(item, entry.getKey());
             }
         }
+        return Collections.unmodifiableMap(map);
     }
 
-    private static void buildRodItemMap() {
-        rodItemMap.clear();
-        for (Map.Entry<String, RodMaterial> entry : rods.entrySet()) {
+    private static Map<String, String> buildRodItemMap(Map<String, RodMaterial> source) {
+        Map<String, String> map = new HashMap<>();
+        for (Map.Entry<String, RodMaterial> entry : source.entrySet()) {
             String item = entry.getValue().getItem();
             if (item != null && !item.isEmpty()) {
-                rodItemMap.put(item, entry.getKey());
+                map.put(item, entry.getKey());
             }
         }
+        return Collections.unmodifiableMap(map);
     }
 
-    private static void buildHeadOreMap() {
-        headOreMap.clear();
-        for (Map.Entry<String, HeadMaterial> entry : heads.entrySet()) {
+    private static Map<String, String> buildHeadOreMap(Map<String, HeadMaterial> source) {
+        Map<String, String> map = new HashMap<>();
+        for (Map.Entry<String, HeadMaterial> entry : source.entrySet()) {
             String ore = entry.getValue().getOreDict();
             if (ore != null && !ore.isEmpty()) {
-                headOreMap.put(ore, entry.getKey());
+                map.put(ore, entry.getKey());
             }
         }
         String[][] fallback = {
@@ -87,18 +89,19 @@ public class MaterialRegistry {
                 {"obsidian", "obsidian"}
         };
         for (String[] pair : fallback) {
-            if (heads.containsKey(pair[0]) && !headOreMap.containsKey(pair[1])) {
-                headOreMap.put(pair[1], pair[0]);
+            if (source.containsKey(pair[0]) && !map.containsKey(pair[1])) {
+                map.put(pair[1], pair[0]);
             }
         }
+        return Collections.unmodifiableMap(map);
     }
 
-    private static void buildRodOreMap() {
-        rodOreMap.clear();
-        for (Map.Entry<String, RodMaterial> entry : rods.entrySet()) {
+    private static Map<String, String> buildRodOreMap(Map<String, RodMaterial> source) {
+        Map<String, String> map = new HashMap<>();
+        for (Map.Entry<String, RodMaterial> entry : source.entrySet()) {
             String ore = entry.getValue().getOreDict();
             if (ore != null && !ore.isEmpty()) {
-                rodOreMap.put(ore, entry.getKey());
+                map.put(ore, entry.getKey());
             }
         }
         String[][] fallback = {
@@ -108,9 +111,10 @@ public class MaterialRegistry {
                 {"emerald", "gemEmerald"}
         };
         for (String[] pair : fallback) {
-            if (rods.containsKey(pair[0]) && !rodOreMap.containsKey(pair[1])) {
-                rodOreMap.put(pair[1], pair[0]);
+            if (source.containsKey(pair[0]) && !map.containsKey(pair[1])) {
+                map.put(pair[1], pair[0]);
             }
         }
+        return Collections.unmodifiableMap(map);
     }
 }

@@ -34,11 +34,7 @@ public class EntityModularArrow extends EntityTippedArrow {
 
     @Override
     public double getDamage() {
-        if (headMaterial == null || shaftMaterial == null) return 2.0D;
-        ItemStack mockStack = new ItemStack(ModItems.ARROW);
-        IModularArrow arrow = (IModularArrow) mockStack.getItem();
-        arrow.setArrowMaterials(mockStack, headMaterial, shaftMaterial);
-        return ModularArrowHelper.getBaseDamage(mockStack);
+        return ModularArrowHelper.getBaseDamage(headMaterial, shaftMaterial);
     }
 
     @Override
@@ -52,25 +48,22 @@ public class EntityModularArrow extends EntityTippedArrow {
         if (!living.isEntityAlive()) return;
         if (headMaterial == null || shaftMaterial == null) return;
 
-        ItemStack mockStack = new ItemStack(ModItems.ARROW);
-        IModularArrow arrow = (IModularArrow) mockStack.getItem();
-        arrow.setArrowMaterials(mockStack, headMaterial, shaftMaterial);
-        float rate = ModularArrowHelper.getRecoveryRate(mockStack);
+        float rate = ModularArrowHelper.getRecoveryRate(headMaterial, shaftMaterial);
         if (rate > 0.0f && world.rand.nextFloat() < rate) {
-            ItemStack dropStack = new ItemStack(ModItems.ARROW);
-            arrow.setArrowMaterials(dropStack, headMaterial, shaftMaterial);
-            entityDropItem(dropStack, 0.1f);
+            entityDropItem(createArrowStack(), 0.1f);
         }
     }
 
     @Override
     protected ItemStack getArrowStack() {
-        if (headMaterial == null || shaftMaterial == null) {
-            return new ItemStack(ModItems.ARROW);
-        }
+        return createArrowStack();
+    }
+
+    private ItemStack createArrowStack() {
         ItemStack stack = new ItemStack(ModItems.ARROW);
-        IModularArrow arrow = (IModularArrow) stack.getItem();
-        arrow.setArrowMaterials(stack, headMaterial, shaftMaterial);
+        if (headMaterial != null && shaftMaterial != null) {
+            ((IModularArrow) stack.getItem()).setArrowMaterials(stack, headMaterial, shaftMaterial);
+        }
         return stack;
     }
 

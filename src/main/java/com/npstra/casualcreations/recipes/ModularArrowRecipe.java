@@ -52,6 +52,11 @@ public class ModularArrowRecipe extends IForgeRegistryEntry.Impl<IRecipe> implem
         ItemStack feather = inv.getStackInSlot(7);
         if (feather.isEmpty() || !feather.getItem().getRegistryName().toString().equals("minecraft:feather")) return null;
 
+        for (int i = 0; i < 9; i++) {
+            if (i == 1 || i == 4 || i == 6 || i == 7) continue;
+            if (!inv.getStackInSlot(i).isEmpty()) return null;
+        }
+
         ItemStack headStack = inv.getStackInSlot(1);
         ItemStack shaftStack = inv.getStackInSlot(4);
         if (headStack.isEmpty() || shaftStack.isEmpty()) return null;
@@ -60,10 +65,6 @@ public class ModularArrowRecipe extends IForgeRegistryEntry.Impl<IRecipe> implem
         String shaft = getShaft(shaftStack);
         if (head == null || shaft == null) return null;
 
-        for (int i = 0; i < 9; i++) {
-            if (i == 1 || i == 4 || i == 6 || i == 7) continue;
-            if (!inv.getStackInSlot(i).isEmpty()) return null;
-        }
         return new Result(head, shaft);
     }
 

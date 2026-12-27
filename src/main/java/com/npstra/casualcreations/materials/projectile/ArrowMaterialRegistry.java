@@ -6,23 +6,23 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class ArrowMaterialRegistry {
-    private static Map<String, ArrowHeadMaterial> heads = new HashMap<>();
-    private static Map<String, ArrowShaftMaterial> shafts = new HashMap<>();
-    private static Map<String, String> headItemMap = new HashMap<>();
-    private static Map<String, String> shaftItemMap = new HashMap<>();
-    private static Map<String, String> headOreMap = new HashMap<>();
-    private static Map<String, String> shaftOreMap = new HashMap<>();
+    private static volatile Map<String, ArrowHeadMaterial> heads = Collections.emptyMap();
+    private static volatile Map<String, ArrowShaftMaterial> shafts = Collections.emptyMap();
+    private static volatile Map<String, String> headItemMap = Collections.emptyMap();
+    private static volatile Map<String, String> shaftItemMap = Collections.emptyMap();
+    private static volatile Map<String, String> headOreMap = Collections.emptyMap();
+    private static volatile Map<String, String> shaftOreMap = Collections.emptyMap();
 
     public static void setHeads(Map<String, ArrowHeadMaterial> map) {
         heads = Collections.unmodifiableMap(new HashMap<>(map));
-        buildHeadItemMap();
-        buildHeadOreMap();
+        headItemMap = buildHeadItemMap(heads);
+        headOreMap = buildHeadOreMap(heads);
     }
 
     public static void setShafts(Map<String, ArrowShaftMaterial> map) {
         shafts = Collections.unmodifiableMap(new HashMap<>(map));
-        buildShaftItemMap();
-        buildShaftOreMap();
+        shaftItemMap = buildShaftItemMap(shafts);
+        shaftOreMap = buildShaftOreMap(shafts);
     }
 
     public static Map<String, ArrowHeadMaterial> getHeads() { return heads; }
@@ -32,24 +32,12 @@ public class ArrowMaterialRegistry {
 
     public static String getHeadNameByItem(ItemStack stack) {
         String regName = stack.getItem().getRegistryName().toString();
-        int meta = stack.getMetadata();
-        String key = regName + ":" + meta;
-        String result = headItemMap.get(key);
-        if (result == null) {
-            result = headItemMap.get(regName + ":0");
-        }
-        return result;
+        return getByItem(headItemMap, regName, stack.getMetadata());
     }
 
     public static String getShaftNameByItem(ItemStack stack) {
         String regName = stack.getItem().getRegistryName().toString();
-        int meta = stack.getMetadata();
-        String key = regName + ":" + meta;
-        String result = shaftItemMap.get(key);
-        if (result == null) {
-            result = shaftItemMap.get(regName + ":0");
-        }
-        return result;
+        return getByItem(shaftItemMap, regName, stack.getMetadata());
     }
 
     public static String getHeadNameByOreDict(String oreName) {
@@ -60,45 +48,52 @@ public class ArrowMaterialRegistry {
         return shaftOreMap.get(oreName);
     }
 
-    private static void buildHeadItemMap() {
-        headItemMap.clear();
-        for (Map.Entry<String, ArrowHeadMaterial> e : heads.entrySet()) {
-            String item = e.getValue().getItem();
-            int meta = e.getValue().getMeta();
-            if (item != null && !item.isEmpty()) {
-                headItemMap.put(item + ":" + meta, e.getKey());
-            }
-        }
+    private static String getByItem(Map<String, String> map, String regName, int meta) {
+        String result = map.get(regName + ":" + meta);
+        return result != null ? result : map.get(regName + ":0");
     }
 
-    private static void buildShaftItemMap() {
-        shaftItemMap.clear();
-        for (Map.Entry<String, ArrowShaftMaterial> e : shafts.entrySet()) {
+    private static Map<String, String> buildHeadItemMap(Map<String, ArrowHeadMaterial> source) {
+        Map<String, String> map = new HashMap<>();
+        for (Map.Entry<String, ArrowHeadMaterial> e : source.entrySet()) {
             String item = e.getValue().getItem();
-            int meta = e.getValue().getMeta();
             if (item != null && !item.isEmpty()) {
-                shaftItemMap.put(item + ":" + meta, e.getKey());
+                map.put(item + ":" + e.getValue().getMeta(), e.getKey());
             }
         }
+        return Collections.unmodifiableMap(map);
     }
 
-    private static void buildHeadOreMap() {
-        headOreMap.clear();
-        for (Map.Entry<String, ArrowHeadMaterial> e : heads.entrySet()) {
+    private static Map<String, String> buildShaftItemMap(Map<String, ArrowShaftMaterial> source) {
+        Map<String, String> map = new HashMap<>();
+        for (Map.Entry<String, ArrowShaftMaterial> e : source.entrySet()) {
+            String item = e.getValue().getItem();
+            if (item != null && !item.isEmpty()) {
+                map.put(item + ":" + e.getValue().getMeta(), e.getKey());
+            }
+        }
+        return Collections.unmodifiableMap(map);
+    }
+
+    private static Map<String, String> buildHeadOreMap(Map<String, ArrowHeadMaterial> source) {
+        Map<String, String> map = new HashMap<>();
+        for (Map.Entry<String, ArrowHeadMaterial> e : source.entrySet()) {
             String ore = e.getValue().getOreDict();
             if (ore != null && !ore.isEmpty()) {
-                headOreMap.put(ore, e.getKey());
+                map.put(ore, e.getKey());
             }
         }
+        return Collections.unmodifiableMap(map);
     }
 
-    private static void buildShaftOreMap() {
-        shaftOreMap.clear();
-        for (Map.Entry<String, ArrowShaftMaterial> e : shafts.entrySet()) {
+    private static Map<String, String> buildShaftOreMap(Map<String, ArrowShaftMaterial> source) {
+        Map<String, String> map = new HashMap<>();
+        for (Map.Entry<String, ArrowShaftMaterial> e : source.entrySet()) {
             String ore = e.getValue().getOreDict();
             if (ore != null && !ore.isEmpty()) {
-                shaftOreMap.put(ore, e.getKey());
+                map.put(ore, e.getKey());
             }
         }
+        return Collections.unmodifiableMap(map);
     }
 }

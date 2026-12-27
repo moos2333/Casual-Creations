@@ -11,8 +11,10 @@ import java.util.List;
 
 public class ModularArrowHelper {
     public static float getBaseDamage(ItemStack stack) {
-        String headName = getHead(stack);
-        String shaftName = getShaft(stack);
+        return getBaseDamage(getHead(stack), getShaft(stack));
+    }
+
+    public static float getBaseDamage(String headName, String shaftName) {
         if (headName == null || shaftName == null) return 2.0f;
         ArrowHeadMaterial head = ArrowMaterialRegistry.getHead(headName);
         ArrowShaftMaterial shaft = ArrowMaterialRegistry.getShaft(shaftName);
@@ -59,8 +61,10 @@ public class ModularArrowHelper {
     }
 
     public static float getRecoveryRate(ItemStack stack) {
-        String headName = getHead(stack);
-        String shaftName = getShaft(stack);
+        return getRecoveryRate(getHead(stack), getShaft(stack));
+    }
+
+    public static float getRecoveryRate(String headName, String shaftName) {
         if (headName == null || shaftName == null) return 0.0f;
         ArrowHeadMaterial head = ArrowMaterialRegistry.getHead(headName);
         ArrowShaftMaterial shaft = ArrowMaterialRegistry.getShaft(shaftName);
