@@ -22,7 +22,6 @@ public class ModularWarHammer extends ItemPickaxe implements IModularTool {
         super(ToolMaterial.WOOD);
         setTranslationKey(CasualCreations.MODID + ".war_hammer");
         setRegistryName("war_hammer");
-        setMaxDamage(0);
     }
 
     @Override

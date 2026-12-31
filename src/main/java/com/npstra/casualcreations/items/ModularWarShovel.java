@@ -22,7 +22,6 @@ public class ModularWarShovel extends ItemSpade implements IModularTool {
         super(ToolMaterial.WOOD);
         setTranslationKey(CasualCreations.MODID + ".war_shovel");
         setRegistryName("war_shovel");
-        setMaxDamage(0);
     }
 
     @Override
